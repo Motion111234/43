@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Are you gay?</title>
+  <style>
+    body { font-family: Arial, sans-serif; height:100vh; margin:0; display:flex; align-items:center; justify-content:center; background: linear-gradient(135deg,#f0f4ff,#fff0f6); overflow:hidden; }
+    .card { background:white; padding:30px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.12); text-align:center; width:320px; z-index:10; position:relative; transition: opacity 0.3s; }
+    h1 { margin:0 0 18px 0; font-size:22px; }
+    .buttons { display:flex; gap:12px; justify-content:center; }
+    button { padding:10px 18px; font-size:16px; border-radius:8px; border:1px solid #ccc; cursor:pointer; }
+    .yes { background:linear-gradient(90deg,#8be6a3,#3bbf7f); color:white; border:none; }
+    .no { background:#fff; }
+    .result { margin-top:18px; min-height:22px; color:#333; }
+
+    /* Dodging game styles */
+    #game { display:none; position:fixed; inset:0; background:#111; color:white; font-family:Arial; text-align:center; overflow:hidden; }
+    #player { width:40px; height:40px; background:lime; position:absolute; bottom:20px; left:50%; transform:translateX(-50%); border-radius:6px; }
+    .obstacle { width:20px; height:20px; background:red; position:absolute; top:0; border-radius:4px; }
+    #gameMessage { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:32px; display:none; color:yellow; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <h1>Are you gay?</h1>
+    <div class="buttons">
+      <button id="yesBtn" class="yes">Yes</button>
+      <button id="noBtn" class="no">No</button>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <div id="game">
+    <div id="player"></div>
+    <div id="gameMessage">skill issue...</div>
+  </div>
+
+  <script>
+    (function(){
+      const yesBtn = document.getElementById('yesBtn');
+      const noBtn = document.getElementById('noBtn');
+      const result = document.getElementById('result');
+      const game = document.getElementById('game');
+      const player = document.getElementById('player');
+      const message = document.getElementById('gameMessage');
+      const card = document.getElementById('card');
+
+      yesBtn.addEventListener('click', ()=>{
+        result.textContent = 'I knew it!';
+      });
+
+      noBtn.addEventListener('click', ()=>{
+        game.style.display = 'block';
+        card.style.opacity = '0';
+        result.textContent = '';
+        startGame();
+      });
+
+      let obstacles = [];
+      let playerX = window.innerWidth / 2;
+      let moveLeft = false;
+      let moveRight = false;
+      const playerSpeed = 7;
+      let gameOver = false;
+      const spawnInterval = 200;
+      const gameDuration = 20000; // 20 seconds
+      let gameStartTime = 0;
+
+      document.addEventListener('keydown', (e)=>{
+        if(e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') moveLeft = true;
+        if(e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') moveRight = true;
+      });
+
+      document.addEventListener('keyup', (e)=>{
+        if(e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') moveLeft = false;
+        if(e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') moveRight = false;
+      });
+
+      function startGame(){
+        obstacles.forEach(o => game.removeChild(o));
+        obstacles = [];
+        playerX = window.innerWidth / 2;
+        player.style.left = playerX + 'px';
+        gameOver = false;
+        gameStartTime = Date.now();
+        message.style.display = 'none';
+        spawnObstacle();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function spawnObstacle(){
+        if(gameOver) return;
+        for(let i=0; i<8; i++){
+          const obs = document.createElement('div');
+          obs.className = 'obstacle';
+          obs.style.left = Math.random() * (window.innerWidth - 20) + 'px';
+          obs.style.top = '0px';
+          game.appendChild(obs);
+          obstacles.push(obs);
+        }
+        setTimeout(spawnObstacle, spawnInterval);
+      }
+
+      function gameLoop(){
+        if(gameOver) return;
+
+        if(moveLeft){
+          playerX -= playerSpeed;
+          if(playerX < 0) playerX = 0;
+        }
+        if(moveRight){
+          playerX += playerSpeed;
+          if(playerX > window.innerWidth - 40) playerX = window.innerWidth - 40;
+        }
+        player.style.left = playerX + 'px';
+
+        const obstacleSpeed = 12;
+        obstacles.forEach((obs, i)=>{
+          let top = parseFloat(obs.style.top);
+          top += obstacleSpeed;
+          obs.style.top = top + 'px';
+
+          const playerRect = player.getBoundingClientRect();
+          const obsRect = obs.getBoundingClientRect();
+
+          if(playerRect.left < obsRect.right && playerRect.right > obsRect.left && playerRect.top < obsRect.bottom && playerRect.bottom > obsRect.top){
+            gameOver = true;
+            message.textContent = 'skill issue';
+            message.style.display = 'block';
+            setTimeout(()=> alert('You really are gay arent you?'), 100);
+          }
+
+          if(top > window.innerHeight){
+            game.removeChild(obs);
+            obstacles.splice(i,1);
+          }
+        });
+
+        if(Date.now() - gameStartTime >= gameDuration){
+          gameOver = true;
+          message.textContent = 'well done... u still gay tho';
+          message.style.display = 'block';
+        }
+
+        if(!gameOver) requestAnimationFrame(gameLoop);
+      }
+
+    })();
+  </script>
+</body>
+</html>
